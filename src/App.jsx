@@ -7,6 +7,7 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Catalog from './pages/Catalog';
 import MyApis from './pages/MyApis';
+import ApiHistory from './pages/ApiHistory';
 import Subscriptions from './pages/Subscriptions';
 import Usage from './pages/Usage';
 import Categories from './pages/Categories';
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/catalog" element={<Catalog />} />
             <Route path="/catalog/api/:id" element={<ApiDetails />} />
             <Route path="/my-apis" element={<MyApis />} />
+            <Route path="/api-history" element={<ApiHistory />} />
             <Route path="/subscriptions" element={<Subscriptions />} />
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/usage" element={<Usage />} />

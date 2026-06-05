@@ -356,7 +356,7 @@ export default function Usage() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-gray-100">
-                          {['API Key', 'Endpoint', 'Method', 'Status', 'Latency', 'Timestamp'].map(h => (
+                          {['Consumer', 'API Key', 'Endpoint', 'Method', 'Status', 'Latency', 'Timestamp'].map(h => (
                             <th key={h} className="text-left text-gray-500 font-medium px-5 py-3 text-xs">{h}</th>
                           ))}
                         </tr>
@@ -364,6 +364,16 @@ export default function Usage() {
                       <tbody>
                         {ownerUsage.slice(0, 30).map((u, i) => (
                           <tr key={i} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                            <td className="px-5 py-3">
+                              {u.consumerName ? (
+                                <div>
+                                  <p className="text-gray-800 text-xs font-medium">{u.consumerName}</p>
+                                  <p className="text-gray-400 text-[10px]">{u.consumerEmail}</p>
+                                </div>
+                              ) : (
+                                <span className="text-gray-400 text-xs">User #{u.consumerId}</span>
+                              )}
+                            </td>
                             <td className="px-5 py-3 text-gray-400 font-mono text-xs">{u.apiKey?.slice(0, 16)}...</td>
                             <td className="px-5 py-3 text-gray-700 font-mono text-xs">{u.endpoint}</td>
                             <td className="px-5 py-3">

@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   LayoutDashboard, BookOpen, PlusCircle, CreditCard,
-  Activity, LogOut, Zap, ChevronRight, Tag, Shield, Receipt
+  Activity, LogOut, Zap, ChevronRight, Tag, Shield, Receipt, History
 } from 'lucide-react';
 
 const OWNER_ROLES = ['OWNER', 'API_PROVIDER', 'PROVIDER', 'ROLE_OWNER', 'ROLE_API_PROVIDER'];
@@ -20,15 +20,12 @@ export default function Sidebar({ collapsed, setCollapsed }) {
 
   const navItems = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    ...(!ownerMode ? [
-      { to: '/catalog', icon: BookOpen, label: 'API Catalog' },
-      { to: '/subscriptions', icon: CreditCard, label: 'Subscriptions' },
-      { to: '/transactions', icon: Receipt, label: 'Transactions' },
-    ] : [
-      { to: '/my-apis', icon: PlusCircle, label: 'My APIs' },
-      { to: '/categories', icon: Tag, label: 'Categories' },
-      { to: '/catalog', icon: BookOpen, label: 'API Catalog' },
-    ]),
+    { to: '/catalog', icon: BookOpen, label: 'API Catalog' },
+    { to: '/my-apis', icon: PlusCircle, label: 'My APIs' },
+    { to: '/api-history', icon: History, label: 'API History' },
+    { to: '/subscriptions', icon: CreditCard, label: 'Subscriptions' },
+    { to: '/transactions', icon: Receipt, label: 'Transactions' },
+    { to: '/categories', icon: Tag, label: 'Categories' },
     { to: '/usage', icon: Activity, label: 'Usage & Analytics' },
   ];
 
@@ -72,30 +69,6 @@ export default function Sidebar({ collapsed, setCollapsed }) {
         ))}
       </nav>
 
-      {/* User Footer */}
-      <div className="border-t border-gray-100 p-3 space-y-1">
-        {!collapsed && user && (
-          <div className="px-3 py-2 mb-1">
-            <p className="text-gray-900 text-sm font-semibold truncate">{user.name || user.email}</p>
-            <p className="text-gray-400 text-xs truncate">{user.email}</p>
-            {user.role && (
-              <span className={`inline-flex items-center gap-1 mt-1 text-xs font-medium px-2 py-0.5 rounded-full ${
-                ownerMode ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'
-              }`}>
-                <Shield size={10} />
-                {ownerMode ? 'API Provider' : 'Developer'}
-              </span>
-            )}
-          </div>
-        )}
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-red-50 hover:text-red-500 transition-all"
-        >
-          <LogOut size={18} className="flex-shrink-0" />
-          {!collapsed && <span>Logout</span>}
-        </button>
-      </div>
     </aside>
   );
 }

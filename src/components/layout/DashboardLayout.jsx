@@ -7,6 +7,7 @@ const titles = {
   '/dashboard': 'Dashboard',
   '/catalog': 'API Catalog',
   '/my-apis': 'My APIs',
+  '/api-history': 'API History',
   '/subscriptions': 'My Subscriptions',
   '/usage': 'Usage & Analytics',
 };

@@ -16,13 +16,13 @@ export default function Subscriptions() {
   const [selectedSub, setSelectedSub] = useState(null);
   const navigate = useNavigate();
 
-  const load = async () => {
-    setLoading(true);
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await getMySubscriptions();
       setSubs(res.data || []);
     } catch { toast.error('Failed to load subscriptions'); }
-    finally { setLoading(false); }
+    finally { if (!silent) setLoading(false); }
   };
 
   useEffect(() => { load(); }, []);
@@ -33,7 +33,7 @@ export default function Subscriptions() {
     try {
       await cancelSubscription(id);
       toast.success('Subscription cancelled');
-      load();
+      load(true);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to cancel');
     } finally { setCancelling(null); }
@@ -45,7 +45,7 @@ export default function Subscriptions() {
     try {
       await regenerateApiKey(id);
       toast.success('API Key regenerated successfully');
-      load();
+      load(true);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to regenerate API key');
     } finally { setRegenerating(null); }
@@ -57,7 +57,7 @@ export default function Subscriptions() {
   };
 
   const handleRenewSuccess = () => {
-    load();
+    load(true);
   };
 
   const copyKey = (key) => {
@@ -231,12 +231,12 @@ export default function Subscriptions() {
                 </button>
               ) : s.status === 'API_DELETED' ? (
                 <span className="text-xs text-gray-400 italic">Unavailable</span>
-              ) : (
-                <button onClick={() => navigate('/catalog')}
+              ) : s.status === 'CANCELLED' ? (
+                <button onClick={() => handleRenewClick(s)}
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-xl text-xs transition-all font-medium">
                   Re-subscribe
                 </button>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
