@@ -1,14 +1,26 @@
 import { useState, useEffect, useRef } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, LogOut, Shield } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getMySubscriptions } from '../../services/api';
+import { useNavigate } from 'react-router-dom';
+
+const OWNER_ROLES = ['OWNER', 'API_PROVIDER', 'PROVIDER', 'ROLE_OWNER', 'ROLE_API_PROVIDER'];
+
+function isOwnerRole(role) {
+  if (!role) return false;
+  return OWNER_ROLES.some(r => r.toUpperCase() === role.toUpperCase());
+}
 
 export default function Topbar({ title, collapsed }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
-  const [open, setOpen] = useState(false);
-  const dropdownRef = useRef(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const notifRef = useRef(null);
+  const profileRef = useRef(null);
 
+  const ownerMode = isOwnerRole(user?.role);
   const initials = user?.name
     ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
     : user?.email?.[0]?.toUpperCase() || 'U';
@@ -25,34 +37,30 @@ export default function Topbar({ title, collapsed }) {
       }
     };
     fetchNotifications();
-    // Poll every 30s for new notifications
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, []);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handler = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setOpen(false);
-      }
+      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
+      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const handleLogout = () => { logout(); navigate('/login'); };
   const notifCount = notifications.length;
 
   return (
     <header className={`fixed top-0 right-0 h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 z-30 transition-all duration-300 shadow-sm ${collapsed ? 'left-16' : 'left-64'}`}>
       <h1 className="text-gray-900 font-semibold text-lg">{title}</h1>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         {/* Notification Bell */}
-        <div className="relative" ref={dropdownRef}>
-          <button
-            onClick={() => setOpen(!open)}
-            className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors relative"
-          >
+        <div className="relative" ref={notifRef}>
+          <button onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); }}
+            className="w-9 h-9 flex items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors relative">
             <Bell size={18} />
             {notifCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 min-w-[18px] min-h-[18px] bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white animate-pulse">
@@ -60,9 +68,7 @@ export default function Topbar({ title, collapsed }) {
               </span>
             )}
           </button>
-
-          {/* Dropdown */}
-          {open && (
+          {notifOpen && (
             <div className="absolute right-0 top-12 w-80 bg-white border border-gray-200 rounded-2xl shadow-xl z-50 overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50">
                 <h3 className="text-sm font-semibold text-gray-800">Notifications</h3>
@@ -97,19 +103,42 @@ export default function Topbar({ title, collapsed }) {
                   ))
                 )}
               </div>
-              {notifCount > 0 && (
-                <div className="px-4 py-2.5 border-t border-gray-100 bg-gray-50/50">
-                  <a href="/subscriptions" className="text-xs text-indigo-600 hover:text-indigo-700 font-medium">
-                    View all subscriptions →
-                  </a>
-                </div>
-              )}
             </div>
           )}
         </div>
 
-        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white text-sm font-bold select-none shadow-md shadow-indigo-200">
-          {initials}
+        {/* Profile Dropdown */}
+        <div className="relative" ref={profileRef}>
+          <button onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); }}
+            className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white text-sm font-bold select-none shadow-md shadow-indigo-200 transition-transform hover:scale-105 active:scale-95">
+            {initials}
+          </button>
+          
+          {profileOpen && (
+            <div className="absolute right-0 top-12 w-64 bg-white border border-gray-200 rounded-2xl shadow-xl z-50 overflow-hidden">
+              <div className="px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                <p className="text-gray-900 text-sm font-semibold truncate">{user?.name || user?.email}</p>
+                <p className="text-gray-500 text-xs truncate mt-0.5">{user?.email}</p>
+                {user?.role && (
+                  <span className={`inline-flex items-center gap-1 mt-2 text-[10px] uppercase font-bold px-2 py-0.5 rounded-md ${
+                    ownerMode ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'
+                  }`}>
+                    <Shield size={10} />
+                    {ownerMode ? 'API Provider' : 'Developer'}
+                  </span>
+                )}
+              </div>
+              <div className="p-2">
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+                >
+                  <LogOut size={16} className="flex-shrink-0" />
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>

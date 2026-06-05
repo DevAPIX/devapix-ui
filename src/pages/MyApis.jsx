@@ -64,7 +64,7 @@ export default function MyApis() {
     try {
       const res = await searchApis({ size: 50 });
       const allApis = res.data?.content || [];
-      setApis(allApis.filter(api => api.ownerId === user?.id));
+      setApis(allApis.filter(api => api.ownerId === user?.id && api.status !== 'DELETED'));
     } catch { toast.error('Failed to load APIs'); }
     finally { setLoading(false); }
   };

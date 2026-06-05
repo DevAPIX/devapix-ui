@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { searchApis, getCategories } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Badge from '../components/common/Badge';
 import SandboxModal from '../components/common/SandboxModal';
 import SubscribeModal from '../components/common/SubscribeModal';
-import { Search, Globe, Zap, FlaskConical } from 'lucide-react';
+import { Search, Globe, Zap, FlaskConical, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function Catalog() {
   const { user } = useAuth();
+  const location = useLocation();
   const [apis, setApis] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ export default function Catalog() {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { loadApis(); }, [query, categoryFilter, page]);
+  useEffect(() => { loadApis(); }, [query, categoryFilter, page, location.key]);
   useEffect(() => {
     getCategories().then(r => setCategories(r.data || [])).catch(() => {});
   }, []);
@@ -86,7 +88,12 @@ export default function Catalog() {
                   </div>
                 </div>
                 <h3 className="text-gray-900 font-semibold text-sm mb-1 group-hover:text-indigo-600 transition-colors">{api.name}</h3>
-                <p className="text-gray-500 text-xs mb-3 line-clamp-2">{api.description}</p>
+                <p className="text-gray-500 text-xs mb-2 line-clamp-2">{api.description}</p>
+                {api.publisherName && (
+                  <p className="text-gray-400 text-xs mb-3 flex items-center gap-1">
+                    <span className="font-medium text-gray-500">By:</span> {api.publisherName}
+                  </p>
+                )}
                 <div className="flex items-center gap-1.5 text-gray-400 text-xs mb-4">
                   <Globe size={12} />
                   <span className="truncate">{api.baseUrl}</span>

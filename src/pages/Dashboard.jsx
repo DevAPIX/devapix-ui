@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getMySubscriptions, searchApis, getMyUsage } from '../services/api';
 import StatCard from '../components/common/StatCard';
@@ -13,6 +13,8 @@ export default function Dashboard() {
   const [usage, setUsage] = useState({ totalElements: 0 });
   const [loading, setLoading] = useState(true);
 
+  const location = useLocation();
+
   useEffect(() => {
     const load = async () => {
       try {
@@ -25,7 +27,7 @@ export default function Dashboard() {
       } finally { setLoading(false); }
     };
     load();
-  }, []);
+  }, [location.key]);
 
   const activeSubs = subs.filter(s => s.status === 'ACTIVE').length;
   const name = user?.name || user?.email?.split('@')[0] || 'Developer';

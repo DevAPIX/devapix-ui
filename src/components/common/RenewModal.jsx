@@ -25,21 +25,18 @@ export default function RenewModal({ subscription, isOpen, onClose, onSuccess })
       const res = await getPlansByApi(subscription.apiId);
       console.log('All plans from API:', res.data);
       
-      // Filter only PAID plans (exclude free plans) - check price > 0
-      const paidPlans = res.data
+      const availablePlans = res.data
         .filter(p => {
-          const price = parseFloat(p.price);
-          const isPaid = price > 0;
-          console.log(`Plan ${p.name}: price=${price}, isPaid=${isPaid}, status=${p.status}`);
-          return isPaid;
+          const price = parseFloat(p.price) || 0;
+          const isFree = price === 0 || p.name.toLowerCase().includes('free');
+          if (isFree && subscription.hasUsedFreePlan) return false;
+          return true;
         })
         .sort((a, b) => (parseFloat(a.price) || 0) - (parseFloat(b.price) || 0));
       
-      console.log('Filtered paid plans:', paidPlans);
-      setPlans(paidPlans);
-      
-      // Select first paid plan by default
-      setSelectedPlan(paidPlans[0] || null);
+      console.log('Filtered plans:', availablePlans);
+      setPlans(availablePlans);
+      setSelectedPlan(availablePlans[0] || null);
     } catch (err) {
       toast.error('Failed to load plans');
       console.error('Error loading plans:', err);
@@ -50,6 +47,25 @@ export default function RenewModal({ subscription, isOpen, onClose, onSuccess })
 
   const handlePlanSelectAndPay = async (plan) => {
     setSelectedPlan(plan);
+    const price = parseFloat(plan.price) || 0;
+    const isFree = price === 0 || plan.name.toLowerCase().includes('free');
+
+    if (isFree) {
+      setStep('processing');
+      try {
+        await renewSubscription(subscription.id, plan.id);
+        toast.success('Subscription renewed to Free plan!');
+        setStep('success');
+        setTimeout(() => {
+          onSuccess();
+          onClose();
+        }, 1500);
+      } catch (err) {
+        toast.error(err.response?.data?.message || 'Failed to renew');
+        setStep('select');
+      }
+      return;
+    }
     
     // Go directly to payment for paid plans
     setStep('payment');
@@ -193,7 +209,7 @@ export default function RenewModal({ subscription, isOpen, onClose, onSuccess })
           ) : step === 'select' ? (
             <>
               <p className="text-sm text-gray-500 mb-4">
-                Select a premium plan to renew your subscription.
+                Select a plan to renew your subscription.
               </p>
 
               {plans.length === 0 ? (
@@ -201,9 +217,9 @@ export default function RenewModal({ subscription, isOpen, onClose, onSuccess })
                   <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <AlertCircle size={32} className="text-amber-500" />
                   </div>
-                  <p className="text-gray-900 font-medium mb-2">No Paid Plans Available</p>
+                  <p className="text-gray-900 font-medium mb-2">No Plans Available</p>
                   <p className="text-sm text-gray-500 mb-4">
-                    This API only has free plans. To renew, the API owner needs to create a paid plan.
+                    There are no eligible plans available for renewal. (You may have already used the Free plan, and no Paid plans exist for this API).
                   </p>
                 </div>
               ) : (
@@ -222,7 +238,7 @@ export default function RenewModal({ subscription, isOpen, onClose, onSuccess })
                       <option value="">-- Choose a plan --</option>
                       {plans.map((plan) => (
                         <option key={plan.id} value={plan.id}>
-                          {plan.name}
+                          {plan.name} {parseFloat(plan.price) === 0 ? '(Free)' : `(₹${plan.price})`}
                         </option>
                       ))}
                     </select>
@@ -235,7 +251,9 @@ export default function RenewModal({ subscription, isOpen, onClose, onSuccess })
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
                           <span className="text-gray-600">Price:</span>
-                          <span className="font-bold text-indigo-600">₹{selectedPlan.price}</span>
+                          <span className="font-bold text-indigo-600">
+                            {parseFloat(selectedPlan.price) === 0 ? 'Free' : `₹${selectedPlan.price}`}
+                          </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-gray-600">Requests:</span>
@@ -265,7 +283,7 @@ export default function RenewModal({ subscription, isOpen, onClose, onSuccess })
                     disabled={!selectedPlan}
                     className="w-full py-3 bg-indigo-500 hover:bg-indigo-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl font-medium transition-colors"
                   >
-                    {selectedPlan ? `Pay ₹${selectedPlan.price} with Razorpay` : 'Select a Plan'}
+                    {!selectedPlan ? 'Select a Plan' : parseFloat(selectedPlan.price) === 0 ? 'Renew for Free' : `Pay ₹${selectedPlan.price} with Razorpay`}
                   </button>
                 </>
               )}
